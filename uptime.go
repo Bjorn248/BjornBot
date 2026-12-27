@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/go-chat-bot/bot"
@@ -39,22 +38,16 @@ func uptime(command *bot.Cmd) (msg string, err error) {
 		return
 	}
 
-	if len(resp.Data.Streams) == 0 {
-		msg = "Stream is currently offline"
-		return
+	return uptimeMessage(resp.Data.Streams, time.Now()), nil
+}
+
+func uptimeMessage(streams []helix.Stream, now time.Time) string {
+	if len(streams) == 0 {
+		return "Stream is currently offline"
 	}
 
-	streamStartTime := resp.Data.Streams[0].StartedAt
-
-	streamUptime := time.Since(streamStartTime)
-
-	// Remove millseconds from Duration, we don't need that level of precision
-	// This doesn't round, it just flat out removes everything after the dot
-	uptimeString := strings.Split(streamUptime.String(), ".")[0]
-
-	msg = fmt.Sprintf("Stream Uptime: %vs\n", uptimeString)
-
-	return
+	streamUptime := now.Sub(streams[0].StartedAt)
+	return fmt.Sprintf("Stream Uptime: %s\n", streamUptime.Truncate(time.Second))
 }
 
 func init() {
